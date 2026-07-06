@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Köstebeksin?</title>
+
+  <!-- ============================================================
+    🔗 LİNK PAYLAŞIM ÖNİZLEMESİ (Open Graph + Twitter Card)
+    Discord, WhatsApp, Telegram, Twitter/X gibi platformlarda link
+    paylaşılınca görsel+başlık+açıklama kartı çıkmasını sağlar.
+
+    ⚠️ ÖNEMLİ:
+    1) "content" alanlarındaki URL'leri KENDİ Render/domain adresinle değiştir
+       (örn: https://kostebek-kim.onrender.com). Bu meta etiketler yalnızca
+       herkese açık, gerçek bir domain'de çalışır — localhost'ta önizleme
+       gösterilmez (paylaşım servisleri siteye dışarıdan erişip görseli çeker).
+    2) og:image için proje köküne 1200x630 boyutunda "og-image.png" adında
+       bir görsel ekle (logo + karakter içeren bir banner ideal olur).
+       Görsel eksikse platformlar önizlemeyi göstermez veya boş çıkar.
+  ================================================================ -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Köstebeksin? - P2P Parti Oyunu">
+  <meta property="og:description" content="Arkadaşlarınla köstebeği bul, yasaklı kelime söylemeden konuş! Tarayıcı üzerinden oynanan sesli parti oyunu.">
+  <meta property="og:image" content="https://kostebekkim-zsy9.onrender.com/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="https://kostebekkim-zsy9.onrender.com">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Köstebeksin? - P2P Parti Oyunu">
+  <meta name="twitter:description" content="Arkadaşlarınla köstebeği bul, yasaklı kelime söylemeden konuş!">
+  <meta name="twitter:image" content="https://kostebekkim-zsy9.onrender.com/og-image.png">
+
+  <!-- Tarayıcı sekme/adres çubuğu teması -->
+  <meta name="theme-color" content="#0d040a">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+  <!-- FontAwesome for Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- PeerJS CDN for WebRTC Multiplayer -->
+  <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="style.css">
+
+  <!-- ============================================================
+    🔧 SUNUCU YAPILANDIRMASI
+    Render.com veya başka bir backend kullanıyorsan, aşağıdaki
+    satırdaki URL'yi güncelleyerek tüm API isteklerini oraya yönlendir.
+    Yerel sunucuda (baslat.bat) boş bırakılabilir.
+  ================================================================ -->
+  <script>
+    // Boş string = aynı origin (yerel sunucu veya Render'da tek URL)
+    // Render URL örneği: 'https://kostebek-kim.onrender.com'
+    window.KOSTEBEK_API_BASE = '';
+  </script>
+</head>
+<body>
+
+  <!-- Screen Transition Overlay -->
+  <div id="screen-transition-overlay" class="screen-transition-overlay">
+    <div class="transition-spinner-box">
+      <img src="kostebekicon.png" class="transition-icon-img" alt="Köstebeksin?">
+    </div>
+  </div>
+
+  <!-- Intro Loader -->
+  <div class="intro-loader" id="intro-loader">
+    <div class="intro-logo-container">
+      <img src="samoicon.png" class="intro-logo-img" alt="SAMO">
+      <div class="intro-progress-wrap">
+        <div class="intro-progress-bar" id="intro-progress-bar">
+          <div class="intro-progress-fill"></div>
+        </div>
+        <button id="btn-intro-start" class="intro-start-btn">
+          <i class="fa-solid fa-play"></i> Başla
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SAMO Tanıtım Ekranı (Yapımcılar Introsu) - MP4 Video -->
+  <div class="samo-intro-overlay" id="samo-intro-overlay">
+    <video
+      id="samo-intro-video"
+      class="samo-intro-video"
+      src="samointro.mp4"
+      playsinline
+      autoplay
+    ></video>
+    <button class="samo-intro-skip-btn" id="btn-samo-intro-skip">
+      Geç <i class="fa-solid fa-forward"></i>
+    </button>
+  </div>
+
+  <!-- Background Glowing Orbs -->
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <div class="app-container">
+
+    <!-- Sabit Mini Kontrol Çubuğu (Rolün Rozeti) -->
+    <div class="quickbar-fixed" id="quickbar-fixed" style="display: none;">
+      <span class="role-tag-sidebar" id="my-role-badge-sidebar" style="display: none;">Rol: Bekleniyor</span>
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <header class="app-header">
+        <div class="logo">
+          <h1>KÖSTEBEKSİN<span class="highlight-purple">?</span></h1>
+          <p class="subtitle" id="app-subtitle-mode">P2P Çok Oyunculu / Streamer Sürümü</p>
+        </div>
+        <div class="connection-status-container" id="connection-status-header" style="display: none;">
+          <span class="status-badge active" id="connection-status-badge"><i class="fa-solid fa-network-wired"></i> Çevrimiçi</span>
+        </div>
+      </header>
+
+      <!-- SCREEN 0: MAIN MENU / ENTRY -->
+      <section id="screen-entry" class="game-screen active">
+        <!-- Animated Aspect-Ratio Preserved Background -->
+        <div class="menu-background-animated"></div>
+        <div class="menu-character-glow"></div>
+        <img src="character.png" class="menu-character-img" alt="Karakter">
+
+        <!-- Menu Layout Container -->
+        <div class="main-menu-container">
+          <!-- Top Left Logo -->
+          <div class="menu-logo-wrapper">
+            <img src="logo.png" class="menu-logo-img" alt="Köstebeksin? Logo">
+          </div>
+          <!-- Bottom Left Options -->
+          <div class="menu-options-list">
+            <div class="menu-option-item" id="menu-opt-servers">SUNUCULAR</div>
+            <div class="menu-option-item" id="menu-opt-host">OYUN KUR</div>
+            <div class="menu-option-item" id="menu-opt-join">OYUNA KATIL</div>
+            <div class="menu-option-item" id="menu-opt-profile">PROFİL</div>
+            <div class="menu-option-item" id="menu-opt-settings">AYARLAR</div>
+            <div class="menu-option-item" id="menu-opt-credits">YAPIMCILAR</div>
+          </div>
+        </div>
+
+        <!-- MODAL 0B: YAPIMCILAR (CREDITS) -->
+        <div class="menu-overlay-modal" id="modal-credits">
+          <div class="menu-modal-content glass-panel" style="max-width: 400px; width: 90%; text-align: center; border-radius: 18px; padding: 2rem !important;">
+            <div class="modal-close-btn" onclick="document.getElementById('modal-credits').classList.remove('active')">
+              <i class="fa-solid fa-xmark"></i>
+            </div>
+            <h2><i class="fa-solid fa-crown text-gold"></i> Yapımcılar</h2>
+            <p class="subtitle" style="margin-bottom: 1.5rem;">Köstebeksin? Projesi</p>
+            <div class="glass-panel-nested" style="padding: 2rem; border-color: var(--pink-accent); background: rgba(0,0,0,0.25);">
+              <h1 style="font-family: var(--font-title); font-size: 3rem; font-weight: 800; color: white; letter-spacing: 5px; text-shadow: 0 0 25px var(--pink-glow); margin: 0;">SAMO</h1>
+              <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.5rem;">Baş Geliştirici & Tasarımcı</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODAL 1: SERVERS - Herkese Açık Lobiler -->
+        <div class="menu-overlay-modal" id="modal-servers">
+          <div class="menu-modal-content glass-panel" style="max-width: 540px; width: 90%;">
+            <div class="modal-close-btn" onclick="document.getElementById('modal-servers').classList.remove('active')">
+              <i class="fa-solid fa-xmark"></i>
+            </div>
+            <div style="display:flex; align-items:center; gap:0.8rem; margin-bottom:0.5rem;">
+              <h2><i class="fa-solid fa-globe text-pink"></i> Açık Lobiler</h2>
+            </div>
+            <p class="subtitle" style="margin-bottom:1.2rem; font-size:0.85rem;">Herkese açık lobilere doğrudan katılabilirsin.</p>
+
+            <!-- Ara -->
+            <div class="input-group" style="margin-bottom:1rem;">
+              <input type="text" id="servers-search-input" placeholder="🔍 Lobi kodu veya isim ara..." autocomplete="new-password" style="text-transform:uppercase;">
+            </div>
+
+            <!-- Lobi listesi -->
+            <div class="public-lobby-list" id="public-lobby-list">
+              <div class="hl-empty"><i class="fa-solid fa-circle-notch fa-spin"></i><br>Lobiler yükleniyor...</div>
+            </div>
+
+            <div style="margin-top:1.2rem; text-align:center;">
+              <button id="btn-servers-refresh" class="btn" style="background:rgba(219,39,119,0.1); border:1px solid rgba(219,39,119,0.2); color:var(--text-muted); font-size:0.85rem; border-radius:10px; padding:0.5rem 1.2rem;">
+                <i class="fa-solid fa-rotate-right"></i> Yenile
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODAL 1B: Açık Lobiye Katılma -->
+        <div class="menu-overlay-modal" id="modal-pub-join">
+          <div class="menu-modal-content glass-panel" style="max-width:380px;">
+            <div class="modal-close-btn" onclick="document.getElementById('modal-pub-join').classList.remove('active')">
+              <i class="fa-solid fa-xmark"></i>
+            </div>
+            <h2><i class="fa-solid fa-right-to-bracket text-pink"></i> Lobiye Katıl</h2>
+            <p class="subtitle" style="margin-bottom:1.5rem;">İsmin ve lobi kodu onaylı, hemen bağlan!</p>
+            <div class="input-group">
+              <label>Kullanıcı Adın</label>
+              <input type="text" id="pub-join-username" placeholder="İsmin..." autocomplete="new-password" maxlength="12">
+            </div>
+            <div class="input-group" style="margin-top:1rem;">
+              <label>Lobi Kodu</label>
+              <input type="text" id="pub-join-code" placeholder="KBK-XXXX" autocomplete="new-password" style="text-align:center; font-weight:800; text-transform:uppercase;" readonly>
+            </div>
+            <button id="btn-pub-join-submit" class="btn btn-action btn-large" style="margin-top:1.5rem; width:100%;">
+              <i class="fa-solid fa-bolt"></i> Katıl!
+            </button>
+          </div>
+        </div>
+
+        <!-- MODAL 1C: PROFİL (Fotoğraf + İsim) -->
+        <div class="menu-overlay-modal" id="modal-profile">
+          <div class="menu-modal-content glass-panel" style="max-width: 420px; width: 90%; text-align: center;">
+            <div class="modal-close-btn" onclick="document.getElementById('modal-profile').classList.remove('active')">
+              <i class="fa-solid fa-xmark"></i>
+            </div>
+            <h2><i class="fa-solid fa-user text-pink"></i> Profilim</h2>
+            <p class="subtitle" style="margin-bottom: 1.5rem;">Fotoğrafın ve ismin diğer oyunculara lobide ve oyun içinde gösterilir.</p>
+
+            <div class="profile-avatar-wrapper" id="profile-avatar-wrapper">
+              <img id="profile-avatar-preview" style="display:none;" alt="Profil Fotoğrafı">
+              <i class="fa-solid fa-user" id="profile-avatar-placeholder"></i>
+              <label for="profile-photo-input" class="profile-avatar-edit-btn" title="Fotoğraf Seç">
+                <i class="fa-solid fa-camera"></i>
+              </label>
+              <input type="file" id="profile-photo-input" accept="image/*" style="display:none;">
+            </div>
+
+            <button id="btn-profile-remove-photo" class="btn btn-secondary btn-sm" style="margin-top: 0.8rem; display: none;">
+              <i class="fa-solid fa-trash"></i> Fotoğrafı Kaldır
+            </button>
+
+            <div class="input-group" style="margin-top: 1.5rem;">
+              <label>Görünen İsim</label>
+              <input type="text" id="profile-name-input" placeholder="İsmin..." autocomplete="new-password" maxlength="12">
+            </div>
+
+            <button id="btn-profile-save" class="btn btn-action btn-large" style="margin-top: 1rem; width: 100%;">
+              <i class="fa-solid fa-check"></i> Kaydet
+            </button>
+          </div>
+        </div>
+
+        <!-- MODAL 2: HOST SETUP -->
+        <div class="menu-overlay-modal" id="modal-host-setup">
+          <div class="menu-modal-content glass-panel">
+            <div class="modal-close-btn" onclick="document.getElementById('modal-host-setup').classList.remove('active')">
+              <i class="fa-solid fa-xmark"></i>
+            </div>
+            <h2><i class="fa-solid fa-circle-plus text-pink"></i> Oyun Kur</h2>
+            <p class="subtitle" style="margin-bottom: 1.5rem;">Lobi kurup arkadaşlarını davet et.</p>
+            
+            <div class="input-group">
+              <label for="host-username-input">Kullanıcı Adınız</label>
+              <input type="text" id="host-username-input" placeholder="İsminiz..." autocomplete="new-password" maxlength="12">
+            </div>
+
+            <div class="input-group" style="margin-top: 1rem;">
+              <label for="host-lobbyname-input">Lobi İsmi</label>
+              <input type="text" id="host-lobbyname-input" placeholder="Lobi Adı (Örn: Ali'nin Odası)" autocomplete="new-password" maxlength="20">
+            </div>
+            
+            <button id="btn-modal-host-submit" class="btn btn-action btn-large" style="margin-top: 1.5rem; width: 100%;">
+              Lobi Oluştur
+            </button>
+          </div>
+        </div>
+
+
+        <!-- MODAL 3: JOIN SETUP -->
+        <div class="menu-overlay-modal" id="modal-join-setup">
+          <div class="menu-modal-content glass-panel">
+            <div class="modal-close-btn" onclick="document.getElementById('modal-join-setup').classList.remove('active')">
+              <i class="fa-solid fa-xmark"></i>
+            </div>
+            <h2><i class="fa-solid fa-right-to-bracket text-pink"></i> Lobiye Katıl</h2>
+            <p class="subtitle" style="margin-bottom: 1.5rem;">Oda sahibinin verdiği 4 haneli kodu gir.</p>
+            
+            <div class="input-group">
+              <label for="join-username-input">Kullanıcı Adınız</label>
+              <input type="text" id="join-username-input" placeholder="İsminiz..." autocomplete="new-password" maxlength="12">
+            </div>
+
+            <div class="input-group" style="margin-top: 1.2rem;">
+              <label for="join-room-code-input">Lobi Kodu</label>
+              <input type="text" id="join-room-code-input" placeholder="4 Haneli Kod" autocomplete="new-password" style="text-align: center; font-weight: 800; text-transform: uppercase;">
+            </div>
+            
+            <button id="btn-modal-join-submit" class="btn btn-primary btn-large" style="margin-top: 1.5rem; width: 100%; border-radius: 12px;">
+              Lobiye Bağlan
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- MODAL 4: SETTINGS (TAM EKRAN DETAYLI MODAL - SEKMELİ) -->
+      <div class="menu-overlay-modal fullscreen-modal" id="modal-settings">
+        <div class="menu-modal-content fullscreen-content glass-panel">
+          <div class="modal-close-btn" onclick="document.getElementById('modal-settings').classList.remove('active')">
+            <i class="fa-solid fa-xmark"></i>
+          </div>
+          <h2><i class="fa-solid fa-sliders text-pink"></i> Sistem Ayarları</h2>
+          <p class="subtitle" style="margin-bottom: 1.2rem;">Oyun deneyimini kişiselleştirin.</p>
+
+          <!-- Sekme Düğmeleri -->
+          <div class="settings-tabs">
+            <button type="button" class="settings-tab-btn active" data-tab="game">
+              <i class="fa-solid fa-gamepad"></i> Oyun
+            </button>
+            <button type="button" class="settings-tab-btn" data-tab="display">
+              <i class="fa-solid fa-desktop"></i> Ekran
+            </button>
+            <button type="button" class="settings-tab-btn" data-tab="audio">
+              <i class="fa-solid fa-volume-high"></i> Ses
+            </button>
+          </div>
+
+          <!-- SEKME 1: OYUN -->
+          <div class="settings-tab-content active" data-tab-content="game">
+            <div class="settings-grid">
+              <div class="settings-col">
+                <h3><i class="fa-solid fa-user-secret text-pink"></i> Canlı Oyun Ayarları</h3>
+
+                <div class="setting-item">
+                  <label><i class="fa-solid fa-user-secret"></i> Host Rolleri Görsün mü?</label>
+                  <select class="theme-select" id="settings-host-sees-roles">
+                    <option value="false" selected>Kapalı (Gizli)</option>
+                    <option value="true">Açık (Host Görebilir)</option>
+                  </select>
+                </div>
+
+                <div class="setting-item">
+                  <label><i class="fa-solid fa-robot"></i> Bot Zorluğu</label>
+                  <select class="theme-select" id="settings-bot-difficulty">
+                    <option value="easy">Kolay (Botlar sık hata yapar)</option>
+                    <option value="normal" selected>Normal</option>
+                    <option value="hard">Zor (Botlar daha akıllı)</option>
+                  </select>
+                  <span style="font-size: 0.75rem; color: var(--text-muted);">Bot oyuncuların yasaklı kelime yapma sıklığını ve doğru köstebek tahmin oranını değiştirir.</span>
+                </div>
+              </div>
+
+              <div class="settings-col">
+                <h3><i class="fa-solid fa-circle-info text-pink"></i> Bilgilendirme</h3>
+                <div class="glass-panel-nested" style="padding: 1.1rem;">
+                  <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.6; margin: 0;">
+                    <i class="fa-solid fa-circle-info text-pink"></i>
+                    Tur süresi, skor limiti, köstebek sayısı ve diğer oyun kuralları lobiyi kurarken
+                    <strong style="color:#fff;"> "Oyun Ayarları" </strong> panelinden belirlenir. Burada sadece oyun
+                    esnasında değiştirilebilen canlı ayarlar bulunur.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SEKME 2: EKRAN -->
+          <div class="settings-tab-content" data-tab-content="display">
+            <div class="settings-grid">
+              <div class="settings-col">
+                <h3><i class="fa-solid fa-desktop text-pink"></i> Görüntü</h3>
+
+                <div class="setting-item">
+                  <label>Ekran Modu</label>
+                  <select class="theme-select" onchange="if(this.value==='full'){document.documentElement.requestFullscreen()}else{if(document.fullscreenElement){document.exitFullscreen()}}">
+                    <option value="window">Pencereli</option>
+                    <option value="full">Tam Ekran</option>
+                  </select>
+                </div>
+
+                <div class="setting-item">
+                  <label><i class="fa-solid fa-lock"></i> Ekranı Uyanık Tut</label>
+                  <select class="theme-select" id="settings-wake-lock">
+                    <option value="false" selected>Kapalı</option>
+                    <option value="true">Açık (Ekran kararmaz)</option>
+                  </select>
+                  <span style="font-size: 0.75rem; color: var(--text-muted);">Uzun tartışma turlarında ekranın kararmasını engeller.</span>
+                </div>
+              </div>
+
+              <div class="settings-col">
+                <h3><i class="fa-solid fa-universal-access text-pink"></i> Erişilebilirlik</h3>
+
+                <div class="setting-item">
+                  <label><i class="fa-solid fa-text-height"></i> Arayüz Boyutu</label>
+                  <select class="theme-select" id="settings-ui-scale">
+                    <option value="small">Küçük</option>
+                    <option value="normal" selected>Normal</option>
+                    <option value="large">Büyük</option>
+                  </select>
+                </div>
+
+                <div class="setting-item">
+                  <label><i class="fa-solid fa-wand-magic-sparkles"></i> Azaltılmış Hareket</label>
+                  <select class="theme-select" id="settings-reduce-motion">
+                    <option value="false" selected>Kapalı (Tüm animasyonlar)</option>
+                    <option value="true">Açık (Animasyonları azalt)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SEKME 3: SES -->
+          <div class="settings-tab-content" data-tab-content="audio">
+            <div class="settings-grid">
+              <!-- Sol Kolon: Ses Seviyeleri -->
+              <div class="settings-col">
+                <h3><i class="fa-solid fa-volume-high text-pink"></i> Ses Seviyeleri</h3>
+
+                <div class="setting-item">
+                  <label>
+                    <i class="fa-solid fa-wand-sparkles"></i> Ses Efektleri
+                    <span class="setting-value-badge" id="settings-sfx-volume-val">80%</span>
+                  </label>
+                  <input type="range" min="0" max="100" value="80" class="theme-slider" id="settings-sfx-volume">
+                </div>
+
+                <div class="setting-item">
+                  <label>
+                    <i class="fa-solid fa-music"></i> Müzik
+                    <span class="setting-value-badge" id="settings-music-volume-val">40%</span>
+                  </label>
+                  <input type="range" min="0" max="100" value="40" class="theme-slider" id="settings-music-volume">
+                </div>
+
+                <div class="setting-item">
+                  <label>
+                    <i class="fa-solid fa-microphone-lines"></i> Konuşma / Mikrofon Hassasiyeti
+                    <span class="setting-value-badge" id="settings-mic-sensitivity-val">70%</span>
+                  </label>
+                  <input type="range" min="0" max="100" value="70" class="theme-slider" id="settings-mic-sensitivity">
+                  <span style="font-size: 0.75rem; color: var(--text-muted);">Yüksek değer = daha hassas mikrofon algılama (gürültülü ortamlarda düşür).</span>
+                </div>
+
+                <div class="setting-item">
+                  <label><i class="fa-solid fa-stopwatch"></i> Geri Sayım Tıklaması (Son 10 sn)</label>
+                  <select class="theme-select" id="settings-countdown-sound">
+                    <option value="true" selected>Açık</option>
+                    <option value="false">Kapalı</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Sağ Kolon: Aygıtlar -->
+              <div class="settings-col">
+                <h3><i class="fa-solid fa-microphone text-pink"></i> Ses Aygıtları</h3>
+
+                <div class="setting-item">
+                  <label><i class="fa-solid fa-microphone"></i> Mikrofon Aygıtı</label>
+                  <select id="settings-audio-input" class="theme-select" style="width: 100% !important; max-width: none !important;"></select>
+                </div>
+
+                <div class="setting-item" style="margin-top: 1rem;">
+                  <label><i class="fa-solid fa-headphones"></i> Hoparlör / Kulaklık</label>
+                  <select id="settings-audio-output" class="theme-select" style="width: 100% !important; max-width: none !important;"></select>
+                </div>
+
+                <div class="glass-panel-nested" style="padding: 1.2rem; margin-top: 1rem;">
+                  <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;"><i class="fa-solid fa-headset"></i> Mikrofon Canlı Testi</h4>
+                  <div class="flex-row gap-sm align-center">
+                    <button id="btn-test-mic" class="btn btn-secondary btn-sm">Test Et</button>
+                    <span class="status-badge inactive" id="voice-test-status">Kapalı</span>
+                  </div>
+                  <div class="speech-transcript" id="voice-test-transcript" style="margin-top: 0.8rem; font-size: 0.85rem; display: none;">
+                    Konuşun...
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="text-center" style="margin-top: 2rem;">
+            <button class="btn btn-action" onclick="document.getElementById('modal-settings').classList.remove('active')" style="width: 160px;">Tamam</button>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- SCREEN 1: HOST LOBBY CONTROL -->
+      <section id="screen-host-lobby" class="game-screen">
+        <div class="hl-layout">
+
+          <!-- === SOL PANEL: Oyuncular === -->
+          <div class="hl-panel glass-panel hl-left">
+
+            <!-- Başlık -->
+            <div class="hl-section-title">
+              <i class="fa-solid fa-users" style="color:var(--pink-accent);"></i>
+              <span>Bağlı Oyuncular</span>
+              <span class="hl-badge" id="host-player-count">0</span>
+            </div>
+
+            <!-- Oyuncu Listesi -->
+            <div class="hl-players" id="host-players-list-box">
+              <div class="hl-empty"><i class="fa-solid fa-hourglass-half"></i><br>Oyuncular bekleniyor...</div>
+            </div>
+
+            <!-- Alt: Bot + Sistem Ayarları Butonu -->
+            <div class="hl-bottom">
+              <button id="btn-host-add-bot" class="hl-bot-btn">
+                <i class="fa-solid fa-robot"></i> Bot Ekle
+              </button>
+              <button id="btn-lobby-open-settings" class="hl-bot-btn" style="background:rgba(219,39,119,0.1); border-color:rgba(219,39,119,0.25); color:white; margin-top:0.3rem;">
+                <i class="fa-solid fa-gear"></i> Sistem Ayarları
+              </button>
+              <button id="btn-host-exit-lobby" class="hl-bot-btn" style="background:rgba(239,68,68,0.12); border-color:rgba(239,68,68,0.3); color:#f87171; margin-top:0.3rem;">
+                <i class="fa-solid fa-right-from-bracket"></i> Ana Menüye Dön
+              </button>
+            </div>
+          </div>
+
+          <!-- === ORTA PANEL: Lobi Kodu + Ayarlar + Başlat === -->
+          <div class="hl-center">
+
+            <!-- Lobi Kodu -->
+            <div class="hl-code-card glass-panel">
+              <div class="hl-code-label">LOBİ KODU</div>
+              <div id="host-room-code-display" class="hl-code-text">KBK-TEST</div>
+              <div class="hl-code-actions">
+                <button id="btn-copy-code" class="hl-copy-btn">
+                  <i class="fa-solid fa-copy"></i> Kopyala
+                </button>
+                <span class="hl-share-hint"><i class="fa-solid fa-share-nodes"></i> Arkadaşına gönder</span>
+              </div>
+            </div>
+
+            <!-- Ayarlar -->
+            <div class="hl-settings glass-panel">
+              <div class="hl-section-title">
+                <i class="fa-solid fa-sliders" style="color:var(--pink-accent);"></i>
+                <span>Oyun Ayarları</span>
+              </div>
+
+              <div class="hl-setting-row">
+                <label class="hl-setting-label"><i class="fa-solid fa-font"></i> Lobi Adı</label>
+                <input type="text" id="settings-lobby-name" class="theme-input" style="max-width:140px; font-size:0.82rem; padding:0.35rem 0.6rem; background:rgba(0,0,0,0.2); border:1px solid rgba(255,255,255,0.1); color:white; border-radius:6px;" placeholder="Lobi Adı" maxlength="20">
+              </div>
+
+              <div class="hl-setting-row">
+                <label class="hl-setting-label"><i class="fa-solid fa-earth-americas"></i> Lobi Görünürlüğü</label>
+                <select class="theme-select hl-select" id="settings-lobby-visibility">
+                  <option value="public" selected>Herkese Açık</option>
+                  <option value="private">Gizli</option>
+                </select>
+              </div>
+
+              <div class="hl-setting-row">
+                <label class="hl-setting-label"><i class="fa-solid fa-shield-halved"></i> Streamer Modu</label>
+                <label class="switch">
+                  <input type="checkbox" id="host-streamer-safe-mode" checked>
+                  <span class="slider round"></span>
+                </label>
+              </div>
+
+              <div class="hl-setting-row">
+                <label class="hl-setting-label"><i class="fa-solid fa-stopwatch"></i> Tur Süresi</label>
+                <select class="theme-select hl-select" id="lobby-speak-time">
+                  <option value="30">30 sn — Hızlı</option>
+                  <option value="45" selected>45 sn — Normal</option>
+                  <option value="60">60 sn — Uzun</option>
+                </select>
+              </div>
+
+              <div class="hl-setting-row">
+                <label class="hl-setting-label"><i class="fa-solid fa-eye-slash"></i> Yasaklı Kelimeler</label>
+                <select class="theme-select hl-select" id="lobby-streamer-mode">
+                  <option value="true">Gizli</option>
+                  <option value="false">Görünür</option>
+                </select>
+              </div>
+
+              <div class="hl-setting-row">
+                <label class="hl-setting-label"><i class="fa-solid fa-trophy"></i> Skor Limiti</label>
+                <select class="theme-select hl-select" id="lobby-score-limit">
+                  <option value="25" selected>25 Puan (Hızlı)</option>
+                  <option value="50">50 Puan (Normal)</option>
+                  <option value="100">100 Puan (Uzun)</option>
+                </select>
+              </div>
+
+              <div class="hl-setting-row">
+                <label class="hl-setting-label"><i class="fa-solid fa-mask"></i> Köstebek Sayısı</label>
+                <select class="theme-select hl-select" id="lobby-mole-count">
+                  <option value="1" selected>1 Köstebek</option>
+                  <option value="2">2 Köstebek</option>
+                </select>
+              </div>
+
+              <div class="hl-setting-row">
+                <label class="hl-setting-label"><i class="fa-solid fa-circle-nodes"></i> Çark Cezaları</label>
+                <select class="theme-select hl-select" id="lobby-wheel-punishments">
+                  <option value="true" selected>Aktif</option>
+                  <option value="false">Devre Dışı</option>
+                </select>
+              </div>
+
+              <div class="hl-setting-row">
+                <label class="hl-setting-label"><i class="fa-solid fa-user-secret"></i> Host Rolleri Görsün mü?</label>
+                <select class="theme-select hl-select" id="lobby-host-sees-roles">
+                  <option value="false" selected>Kapalı (Gizli)</option>
+                  <option value="true">Açık (Host Görebilir)</option>
+                </select>
+              </div>
+
+              <div class="hl-setting-row">
+                <label class="hl-setting-label"><i class="fa-solid fa-magnifying-glass"></i> Köstebek Avlama Süresi</label>
+                <select class="theme-select hl-select" id="lobby-break-duration">
+                  <option value="60">60 sn</option>
+                  <option value="90" selected>90 sn</option>
+                  <option value="120">120 sn</option>
+                  <option value="180">180 sn</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Başlat -->
+            <button id="btn-host-start-game" class="hl-start-btn" disabled>
+              <i class="fa-solid fa-play"></i>
+              Oyunu Başlat
+            </button>
+          </div>
+
+          <!-- === SAŞ PANEL: Lider Tablosu + Kurallar === -->
+          <div class="hl-panel glass-panel hl-right">
+
+            <div class="hl-section-title">
+              <i class="fa-solid fa-trophy" style="color:var(--pink-accent);"></i>
+              <span>Lider Tablosu</span>
+            </div>
+
+            <div class="hl-leaderboard" id="lobby-leaderboard-list">
+              <div class="hl-empty"><i class="fa-solid fa-chart-simple"></i><br>Oyun başlayınca<br>puanlar burada görünür</div>
+            </div>
+
+            <!-- Basit Sohbet Kutusu (Küfürsüz, Spamsız, Emojisiz — Herkes Kendi Rengiyle) -->
+            <div class="hl-chat-box">
+              <div class="hl-chat-header">
+                <i class="fa-solid fa-comment-dots"></i> Sohbet
+                <button type="button" class="hl-chat-clear-btn btn-clear-chat" title="Sohbeti Temizle"><i class="fa-solid fa-trash"></i></button>
+              </div>
+              <div class="hl-chat-messages chat-box-messages"></div>
+              <form class="hl-chat-form chat-box-form" autocomplete="off">
+                <input type="text" class="hl-chat-input chat-box-input" placeholder="Mesaj yaz..." maxlength="120" autocomplete="new-password">
+                <button type="submit" class="hl-chat-send" title="Gönder"><i class="fa-solid fa-paper-plane"></i></button>
+              </form>
+            </div>
+
+            <div class="hl-rules">
+              <div class="hl-section-title" style="margin-top:1.2rem;">
+                <i class="fa-solid fa-circle-info" style="color:var(--pink-accent);"></i>
+                <span>Nasıl Oynanır?</span>
+              </div>
+              <div class="hl-rule-item"><span class="hl-rule-num">1</span><span>Herkesin rolü sadece kendi ekranında görünür.</span></div>
+              <div class="hl-rule-item"><span class="hl-rule-num">2</span><span>Sıranız gelince konuşun — yasaklı kelime söylemeyin!</span></div>
+              <div class="hl-rule-item"><span class="hl-rule-num">3</span><span>Tur sonunda oylama ile puan kazanılır.</span></div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- SCREEN 1C: PLAYER CLIENT LOBBY (Host Lobisiyle Birebir Aynı Görsel Dil, Sadece Oyun Ayarları Paneli Yok) -->
+      <section id="screen-client-lobby" class="game-screen">
+        <div class="hl-layout">
+
+          <!-- === SOL PANEL: Oyuncular === -->
+          <div class="hl-panel glass-panel hl-left">
+            <div class="hl-section-title">
+              <i class="fa-solid fa-users" style="color:var(--pink-accent);"></i>
+              <span>Bağlı Oyuncular</span>
+              <span class="hl-badge" id="client-player-count">0</span>
+            </div>
+
+            <div class="hl-players" id="client-players-list-box">
+              <div class="hl-empty"><i class="fa-solid fa-hourglass-half"></i><br>Oyuncular bekleniyor...</div>
+            </div>
+
+            <div class="hl-bottom">
+              <button id="btn-client-open-settings-lobby" class="hl-bot-btn">
+                <i class="fa-solid fa-gear"></i> Ayarlar
+              </button>
+              <button id="btn-client-exit-lobby" class="hl-bot-btn" style="background:rgba(239,68,68,0.12); border-color:rgba(239,68,68,0.3); color:#f87171; margin-top:0.3rem;">
+                <i class="fa-solid fa-right-from-bracket"></i> Lobiden Ayrıl
+              </button>
+            </div>
+          </div>
+
+          <!-- === ORTA PANEL: Lobi Kodu + Bekleme Durumu + Başlat (sadece yönetici) === -->
+          <div class="hl-center">
+
+            <div class="hl-code-card glass-panel">
+              <div class="hl-code-label">LOBİ KODU</div>
+              <div id="client-room-code-display" class="hl-code-text">KBK-xxxx</div>
+            </div>
+
+            <div class="hl-panel glass-panel text-center" style="align-items: center; flex: 1; justify-content: center;">
+              <i class="fa-solid fa-satellite-dish text-neon pulse-icon" style="font-size: 2.6rem; margin-bottom: 0.8rem; filter: drop-shadow(0 0 10px var(--neon-glow));"></i>
+              <h2 class="section-title" style="margin-bottom: 0.3rem;">Lobiye Bağlanıldı</h2>
+              <p class="subtitle" style="margin-bottom: 0;">Lobi liderinin oyunu başlatması bekleniyor...</p>
+              <div class="loader-dots" style="margin-top: 1rem;">
+                <span class="dot">.</span><span class="dot">.</span><span class="dot">.</span>
+              </div>
+            </div>
+
+            <!-- Sadece Co-Admin (Yönetici Yapılan Oyuncu) İçin Görünür -->
+            <button id="btn-client-start-game" class="hl-start-btn" style="display: none;">
+              <i class="fa-solid fa-play"></i> Oyunu Başlat (Yönetici)
+            </button>
+          </div>
+
+          <!-- === SAĞ PANEL: Lider Tablosu + Kurallar === -->
+          <div class="hl-panel glass-panel hl-right">
+            <div class="hl-section-title">
+              <i class="fa-solid fa-trophy" style="color:var(--pink-accent);"></i>
+              <span>Lider Tablosu</span>
+            </div>
+
+            <div class="hl-leaderboard" id="client-lobby-leaderboard-list">
+              <div class="hl-empty"><i class="fa-solid fa-chart-simple"></i><br>Oyun başlayınca<br>puanlar burada görünür</div>
+            </div>
+
+            <!-- Basit Sohbet Kutusu (Küfürsüz, Spamsız, Emojisiz — Herkes Kendi Rengiyle) -->
+            <div class="hl-chat-box">
+              <div class="hl-chat-header">
+                <i class="fa-solid fa-comment-dots"></i> Sohbet
+              </div>
+              <div class="hl-chat-messages chat-box-messages"></div>
+              <form class="hl-chat-form chat-box-form" autocomplete="off">
+                <input type="text" class="hl-chat-input chat-box-input" placeholder="Mesaj yaz..." maxlength="120" autocomplete="new-password">
+                <button type="submit" class="hl-chat-send" title="Gönder"><i class="fa-solid fa-paper-plane"></i></button>
+              </form>
+            </div>
+
+            <div class="hl-rules">
+              <div class="hl-section-title" style="margin-top:1.2rem;">
+                <i class="fa-solid fa-circle-info" style="color:var(--pink-accent);"></i>
+                <span>Nasıl Oynanır?</span>
+              </div>
+              <div class="hl-rule-item"><span class="hl-rule-num">1</span><span>Herkesin rolü sadece kendi ekranında görünür.</span></div>
+              <div class="hl-rule-item"><span class="hl-rule-num">2</span><span>Sıranız gelince konuşun — yasaklı kelime söylemeyin!</span></div>
+              <div class="hl-rule-item"><span class="hl-rule-num">3</span><span>Tur sonunda oylama ile puan kazanılır.</span></div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- SCREEN 2: ROLE REVEAL (Host Screen - Stream Safe) -->
+      <section id="screen-host-reveal" class="game-screen">
+        <div class="glass-panel text-center container-md">
+          <h2 class="section-title"><i class="fa-solid fa-mask text-purple"></i> Roller Dağıtıldı!</h2>
+          <p class="subtitle">Kendi rolünü gizlice gör, ardından diğer oyuncuların hazır olmasını bekle.</p>
+
+          <!-- Host's own role card (flip) -->
+          <div class="role-card-wrapper flipped" id="host-role-card-wrapper" style="margin: 1.2rem auto 0.5rem;">
+            <div class="role-card" id="host-role-card">
+              <div class="role-card-front">
+                <i class="fa-solid fa-circle-question"></i>
+                <p id="host-card-player-name">SEN</p>
+                <span class="click-hint">Kartı Aç</span>
+              </div>
+              <div class="role-card-back" id="host-card-back">
+                <div class="card-role-info">
+                  <span class="card-owner-name" id="host-card-owner">Host</span>
+                  <h3 class="card-role-title" id="host-card-role">Rol</h3>
+                </div>
+                <div class="card-forbidden-panel">
+                  <span>Yasaklı Kelimelerin:</span>
+                  <div class="card-forbidden-words-list" id="host-card-forbidden-list"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p style="font-size:0.8rem; color: var(--text-muted); margin-bottom: 1rem;">Kartı tıkla → gizlice rol öğren</p>
+
+          <div class="reveal-status-checklist" id="host-reveal-status-box" style="margin: 1rem 0; display: flex; flex-direction: column; gap: 0.8rem; text-align: left;">
+            <!-- Player checklist of who opened their card -->
+          </div>
+
+          <button id="btn-host-reveal-done" class="btn btn-action btn-large">
+            Oyun Masasına Geç <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- SCREEN 2C: ROLE REVEAL (Player Mobile Screen) -->
+      <section id="screen-client-reveal" class="game-screen">
+        <div class="glass-panel text-center container-md">
+          <h2 class="section-title"><i class="fa-solid fa-id-card text-purple"></i> Rolün Hazır!</h2>
+          <p class="subtitle" style="margin-bottom: 1.5rem;">Kartın üzerine basıp gizlice rolünü ve yasaklı kelimelerini öğren.</p>
+          
+          <div class="role-card-wrapper flipped" id="client-role-card-wrapper" style="margin: 1.5rem auto;">
+            <div class="role-card" id="client-role-card">
+              <!-- Front (Face down) -->
+              <div class="role-card-front">
+                <i class="fa-solid fa-circle-question"></i>
+                <p id="client-card-player-name">OYUNCU</p>
+                <span class="click-hint">Kartı Aç</span>
+              </div>
+              <!-- Back (Revealed role details) -->
+              <div class="role-card-back" id="client-card-back">
+                <div class="card-role-info">
+                  <span class="card-owner-name" id="client-card-owner">Kemal</span>
+                  <h3 class="card-role-title" id="client-card-role">Aşçı</h3>
+                </div>
+                <div class="card-forbidden-panel">
+                  <span>Yasaklı Kelimelerin:</span>
+                  <div class="card-forbidden-words-list" id="client-card-forbidden-list">
+                    yemek, mutfak, tava, sos
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ready-badge-client text-center" id="client-ready-status-msg" style="padding: 0.5rem; color: var(--text-muted); font-size: 0.9rem;">
+            Kartı açtıktan sonra liderin oyunu başlatmasını bekleyin...
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 3: GAME / TURN BOARD (Host Main Board View) -->
+      <section id="screen-host-game" class="game-screen">
+        <div class="hl-layout">
+
+          <!-- === SOL PANEL: Aktif Konuşmacı === -->
+          <div class="hl-panel glass-panel hl-left text-center">
+            <div class="speaker-header" style="width: 100%;">
+              <span class="live-indicator-badge" id="host-mic-status-badge">
+                <i class="fa-solid fa-microphone-slash"></i> PASİF
+              </span>
+              <h3 style="margin-top: 0.5rem; font-family: var(--font-title);">Konuşma Sırası</h3>
+            </div>
+            
+            <div class="speaker-avatar-circle" id="host-speaker-avatar" style="margin: 1rem auto;">
+              <img id="host-speaker-avatar-img" style="display:none;" alt="">
+              <span id="host-speaker-name">Alp</span>
+            </div>
+
+            <!-- Active Speaker's Role -->
+            <div class="speaker-role-badge glass-panel-nested" id="host-speaker-role-badge" style="margin: 0.5rem auto 1.2rem; padding: 0.4rem 1.2rem; width: fit-content; border-color: var(--purple-glow); cursor: pointer;">
+              <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">ROL: </span>
+              <span id="host-speaker-role-text" style="font-weight: 800; color: var(--neon); font-size: 1.1rem; text-shadow: 0 0 10px var(--neon-glow);">Yazılımcı</span>
+            </div>
+            
+            <div class="speaker-timer-ring" id="host-timer-ring-wrapper">
+              <svg class="speaker-timer-svg" viewBox="0 0 100 100">
+                <circle class="speaker-timer-bg" cx="50" cy="50" r="44"></circle>
+                <circle id="host-timer-ring-progress" class="speaker-timer-progress" cx="50" cy="50" r="44"></circle>
+              </svg>
+              <div class="timer-display" id="host-speaker-timer">45</div>
+            </div>
+
+            <div id="host-speech-panel" style="display: none; margin: 1rem 0;">
+              <button id="btn-host-speech-toggle" class="btn btn-success" style="border-radius: 12px; padding: 0.6rem 1.2rem; font-size: 1rem; font-weight: 700; width: 180px; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; border: none; cursor: pointer;">
+                <i class="fa-solid fa-microphone"></i> Mikrofonu Aç
+              </button>
+            </div>
+            
+            <div class="speech-realtime-box" style="flex: 1; min-height: 120px; display: flex; flex-direction: column; overflow: hidden; width: 100%;">
+              <div class="speech-box-title">Canlı Ses Deşifresi</div>
+              <div class="speech-transcript" id="host-live-transcript" style="flex: 1; overflow-y: auto; text-align: left; font-size: 0.88rem;">
+                Oyuncunun cihazından ses verisi bekleniyor...
+              </div>
+            </div>
+
+            <!-- Controls (Host overrides) -->
+            <div class="speaker-controls" style="display: flex; gap: 0.8rem; margin-top: 1rem; width: 100%;">
+              <button id="btn-host-open-settings-ingame" class="btn btn-secondary" style="flex: 1; font-size: 0.85rem; padding: 0.65rem 0.5rem;"><i class="fa-solid fa-gear"></i> Ayarlar</button>
+              <button id="btn-host-force-skip" class="btn btn-secondary" style="flex: 1; font-size: 0.85rem; padding: 0.65rem 0.5rem;">Pas Geç</button>
+              <button id="btn-host-exit-game" class="btn btn-secondary" style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.3); color:#f87171; flex: 1; font-size: 0.85rem; padding: 0.65rem 0.5rem;">
+                <i class="fa-solid fa-power-off"></i> Oyunu Bitir
+              </button>
+            </div>
+          </div>
+
+          <!-- === ORTA PANEL: Olay Kartı ve Konuşma Akışı === -->
+          <div class="hl-center" style="display: flex; flex-direction: column; gap: 1.2rem;">
+            <!-- Olay Kartı -->
+            <div class="glass-panel event-card-panel text-center" style="padding: 1.5rem !important;">
+              <div class="event-tag">TUR <span id="host-round-number">1</span> - GÜNÜN OLAYI</div>
+              <h2 id="host-event-text" class="event-text" style="font-size: 1.35rem; margin-top: 0.5rem;">Yayıncı Tarık'ın yayına 1 saat rötarlı girmesi.</h2>
+            </div>
+
+            <!-- Akış ve Yasaklılar -->
+            <div class="hl-panel glass-panel" style="flex: 1; display: flex; flex-direction: column; overflow: hidden;">
+              <div class="queue-header" style="margin-bottom: 0.8rem;">
+                <h3 style="font-family: var(--font-title); font-size: 1rem;"><i class="fa-solid fa-clock-rotate-left"></i> Konuşma Akışı</h3>
+              </div>
+              <div class="queue-list" id="host-game-queue-list" style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1.2rem; min-height: 120px;">
+                <!-- Dynamic queue items -->
+              </div>
+
+              <!-- Active Speaker's Forbidden Words Display -->
+              <div class="forbidden-words-box glass-panel-nested" id="host-forbidden-words-panel" style="padding: 1rem;">
+                <div class="forbidden-words-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem;">
+                  <span style="font-weight: 700; font-size: 0.88rem;"><i class="fa-solid fa-ban text-red"></i> Yasaklı Kelimeler</span>
+                  <button id="btn-host-toggle-words" class="btn btn-sm btn-secondary" style="font-size: 0.75rem; padding: 0.25rem 0.6rem;">
+                    <i class="fa-solid fa-eye-slash"></i> Gizle/Göster
+                  </button>
+                </div>
+                <div class="forbidden-words-list" id="host-speaker-forbidden-list" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                  <!-- Visible/hidden tags -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- === SAĞ PANEL: Canlı Sıralama === -->
+          <div class="hl-panel glass-panel hl-right" style="display: flex; flex-direction: column; overflow: hidden; height: 100%; min-height: 0;">
+            <div class="hl-section-title" style="margin-bottom: 0.9rem;">
+              <i class="fa-solid fa-ranking-star" style="color:var(--pink-accent);"></i>
+              <span>Canlı Sıralama</span>
+            </div>
+            <!-- Liderlik Tablosu -->
+            <div class="hl-leaderboard" id="game-leaderboard-list">
+              <div class="hl-empty"><i class="fa-solid fa-hourglass-half"></i><br>Skorlar bekleniyor...</div>
+            </div>
+
+            <!-- Sohbet (Lobiden Oyuna Taşındı) -->
+            <div class="hl-chat-box">
+              <div class="hl-chat-header">
+                <i class="fa-solid fa-comment-dots"></i> Sohbet
+                <button type="button" class="hl-chat-clear-btn btn-clear-chat" title="Sohbeti Temizle"><i class="fa-solid fa-trash"></i></button>
+              </div>
+              <div class="hl-chat-messages chat-box-messages"></div>
+              <form class="hl-chat-form chat-box-form" autocomplete="off">
+                <input type="text" class="hl-chat-input chat-box-input" placeholder="Mesaj yaz..." maxlength="120" autocomplete="new-password">
+                <button type="submit" class="hl-chat-send" title="Gönder"><i class="fa-solid fa-paper-plane"></i></button>
+              </form>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Pop-up Busted Banner (Overlay) -->
+        <div class="busted-overlay" id="host-busted-overlay">
+          <div class="busted-card glass-panel text-center">
+            <div class="busted-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <h2 class="busted-title">YASAKLI KELİME!</h2>
+            <p class="busted-subtitle"><strong id="host-busted-player-name">Tarık</strong> yasaklı kelimeyi kullandı:</p>
+            <div class="busted-word" id="host-busted-word-display">"YAYIN"</div>
+            <div class="busted-reveal">
+              <span>Gerçek Rolü:</span>
+              <h3 id="host-busted-role-display">Yayıncı</h3>
+            </div>
+            <button id="btn-host-close-busted" class="btn btn-action">Devam Et</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 3C: GAME / TURN BOARD (Player Screen — Host ile Birebir Aynı Düzen) -->
+      <section id="screen-client-game" class="game-screen">
+        <div class="hl-layout">
+
+          <!-- === SOL PANEL: Kendi Rolün / Mikrofon === -->
+          <div class="hl-panel glass-panel hl-left text-center">
+            <div class="speaker-header" style="width: 100%;">
+              <span class="live-indicator-badge" id="client-mic-status-badge">
+                <i class="fa-solid fa-microphone-slash"></i> PASİF
+              </span>
+              <h3 style="margin-top: 0.5rem; font-family: var(--font-title);">Konuşma Sırası</h3>
+            </div>
+
+            <div class="speaker-avatar-circle" id="client-speaker-avatar" style="margin: 1rem auto;">
+              <span id="client-turn-status-text">Bekleniyor</span>
+            </div>
+
+            <!-- Kendi Rolün -->
+            <div class="speaker-role-badge glass-panel-nested" style="margin: 0.5rem auto 1.2rem; padding: 0.4rem 1.2rem; width: fit-content; border-color: var(--purple-glow);">
+              <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">ROLÜN: </span>
+              <span id="client-role-reminder-title" style="font-weight: 800; color: var(--neon); font-size: 1.1rem; text-shadow: 0 0 10px var(--neon-glow);">Yazılımcı</span>
+            </div>
+
+            <div id="client-speech-panel" style="display: none; margin: 1rem 0;">
+              <button id="btn-client-speech-toggle" class="btn btn-success" style="border-radius: 12px; padding: 0.6rem 1.2rem; font-size: 1rem; font-weight: 700; width: 180px; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; border: none; cursor: pointer;">
+                <i class="fa-solid fa-microphone"></i> Mikrofonu Aç
+              </button>
+            </div>
+
+            <div id="client-waiting-panel" style="margin: 1rem 0;">
+              <p style="font-size: 0.9rem; color: var(--text-muted);">Sıranın gelmesi bekleniyor...</p>
+            </div>
+
+            <div class="speech-realtime-box" style="flex: 1; min-height: 120px; display: flex; flex-direction: column; overflow: hidden; width: 100%;">
+              <div class="speech-box-title">Canlı Ses Deşifresi</div>
+              <div class="speech-transcript" id="client-speech-live-transcript" style="flex: 1; overflow-y: auto; text-align: left; font-size: 0.88rem;">
+                Düğmeye basarak mikrofonunu aç.
+              </div>
+            </div>
+
+            <!-- Yasaklı Kelimelerin (sadece kendi sıranda görünür) -->
+            <div class="forbidden-words-box glass-panel-nested" id="client-forbidden-words-panel" style="padding: 1rem;">
+              <div class="forbidden-words-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem;">
+                <span style="font-weight: 700; font-size: 0.88rem;"><i class="fa-solid fa-ban text-red"></i> Yasaklı Kelimelerin</span>
+              </div>
+              <div class="forbidden-words-list" id="client-role-reminder-words" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                <!-- Forbidden words tags -->
+              </div>
+            </div>
+
+            <div class="speaker-controls" style="display: flex; gap: 0.8rem; margin-top: 1rem; width: 100%;">
+              <button id="btn-client-open-settings-ingame" class="btn btn-secondary" style="flex: 1; font-size: 0.85rem; padding: 0.65rem 0.5rem;"><i class="fa-solid fa-gear"></i> Ayarlar</button>
+              <button id="btn-client-exit-game" class="btn btn-secondary" style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.3); color:#f87171; flex: 1; font-size: 0.85rem; padding: 0.65rem 0.5rem;">
+                <i class="fa-solid fa-right-from-bracket"></i> Ayrıl
+              </button>
+            </div>
+          </div>
+
+          <!-- === ORTA PANEL: Olay Kartı ve Konuşma Akışı === -->
+          <div class="hl-center" style="display: flex; flex-direction: column; gap: 1.2rem;">
+            <!-- Olay Kartı -->
+            <div class="glass-panel event-card-panel text-center" style="padding: 1.5rem !important;">
+              <div class="event-tag">TUR <span id="client-round-num-mobile">1</span> - GÜNÜN OLAYI</div>
+              <h2 id="client-event-text" class="event-text" style="font-size: 1.35rem; margin-top: 0.5rem;">Olay bekleniyor...</h2>
+            </div>
+
+            <!-- Akış -->
+            <div class="hl-panel glass-panel" style="flex: 1; display: flex; flex-direction: column; overflow: hidden;">
+              <div class="queue-header" style="margin-bottom: 0.8rem;">
+                <h3 style="font-family: var(--font-title); font-size: 1rem;"><i class="fa-solid fa-clock-rotate-left"></i> Konuşma Akışı</h3>
+              </div>
+              <div class="queue-list" id="client-game-queue-list" style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; min-height: 120px;">
+                <!-- Dynamic queue items -->
+              </div>
+            </div>
+          </div>
+
+          <!-- === SAĞ PANEL: Canlı Sıralama === -->
+          <div class="hl-panel glass-panel hl-right" style="display: flex; flex-direction: column; overflow: hidden; height: 100%; min-height: 0;">
+            <div class="hl-section-title" style="margin-bottom: 0.9rem;">
+              <i class="fa-solid fa-ranking-star" style="color:var(--pink-accent);"></i>
+              <span>Canlı Sıralama</span>
+            </div>
+            <div class="hl-leaderboard" id="client-game-leaderboard-list">
+              <div class="hl-empty"><i class="fa-solid fa-hourglass-half"></i><br>Skorlar bekleniyor...</div>
+            </div>
+
+            <!-- Sohbet -->
+            <div class="hl-chat-box">
+              <div class="hl-chat-header">
+                <i class="fa-solid fa-comment-dots"></i> Sohbet
+              </div>
+              <div class="hl-chat-messages chat-box-messages"></div>
+              <form class="hl-chat-form chat-box-form" autocomplete="off">
+                <input type="text" class="hl-chat-input chat-box-input" placeholder="Mesaj yaz..." maxlength="120" autocomplete="new-password">
+                <button type="submit" class="hl-chat-send" title="Gönder"><i class="fa-solid fa-paper-plane"></i></button>
+              </form>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- SCREEN 4: SPIN WHEEL (Host Screen) -->
+      <section id="screen-host-wheel" class="game-screen">
+        <div class="glass-panel text-center container-sm panel-wheel">
+          <div class="wheel-header">
+            <span class="wheel-badge"><i class="fa-solid fa-dharmachakra"></i> ŞANS ÇARKI</span>
+            <h2 class="section-title">Çark Sırası: <span id="host-wheel-player-name" class="highlight-purple">Tarık</span></h2>
+            <p class="subtitle">Ceza veya Ödül çarkını çevirerek turun kaderini belirle!</p>
+          </div>
+
+          <div class="wheel-canvas-container">
+            <canvas id="host-wheel-canvas" width="420" height="420"></canvas>
+            <div class="wheel-center-pointer"></div>
+          </div>
+
+          <button id="btn-host-spin-wheel" class="btn btn-action btn-large">
+            Çarkı Çevir!
+          </button>
+
+          <!-- Wheel Stop Modal Overlay -->
+          <div class="wheel-result-overlay" id="host-wheel-result-overlay">
+            <div class="wheel-result-card glass-panel text-center">
+              <div class="result-icon-medallion" id="host-wheel-result-icon"><i class="fa-solid fa-gift"></i></div>
+              <div class="result-badge" id="host-wheel-result-badge">ÖDÜL / CEZA</div>
+              <h2 id="host-wheel-result-title" class="result-title">Sıra Dışı Çark Sonucu</h2>
+              <p id="host-wheel-result-desc" class="result-desc">Detaylar yükleniyor...</p>
+              <button id="btn-host-close-wheel-result" class="btn btn-action">Kapat ve Devam Et</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 4C: SPIN WHEEL (Player Mobile Waiting) -->
+      <section id="screen-client-wheel" class="game-screen">
+        <div class="glass-panel text-center container-sm">
+          <i class="fa-solid fa-dharmachakra text-purple pulse-icon" style="font-size: 3rem; margin-bottom: 1rem; filter: drop-shadow(0 0 10px var(--purple-glow));"></i>
+          <h2 class="section-title">Şans Çarkı</h2>
+          <p class="subtitle" style="margin-bottom: 2rem;">Sunucu çarkı çeviriyor...</p>
+          
+          <div class="glass-panel-nested text-center" id="client-wheel-interaction-panel" style="padding: 1.5rem;">
+            <p id="client-wheel-msg" style="font-size: 1.1rem; font-weight: 700; color: #cbd5e1;">Çarkı çevirmesi bekleniyor...</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 5: DISCUSSION BREAK -->
+      <section id="screen-host-break" class="game-screen">
+        <div class="glass-panel text-center container-sm">
+          <div class="break-tag"><i class="fa-solid fa-comments"></i> KÖSTEBEĞİ AVLAMA VAKTİ</div>
+          <h2 class="section-title">Köstebeksin?</h2>
+          <p class="subtitle">Herkes sesli sohbette birbiriyle tartışıp suçlamalar yapabilir!</p>
+          
+          <div class="break-timer-circle">
+            <svg class="timer-svg" viewBox="0 0 100 100">
+              <circle class="timer-bg" cx="50" cy="50" r="45"></circle>
+              <circle id="host-timer-progress" class="timer-progress" cx="50" cy="50" r="45"></circle>
+            </svg>
+            <div class="break-timer-text" id="host-break-timer-text">60</div>
+          </div>
+
+          <button id="btn-host-skip-break" class="btn btn-action btn-large" style="margin-top: 2rem;">
+            Oylamaya Geç <i class="fa-solid fa-vote-yea"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- SCREEN 5C: DISCUSSION BREAK (Player Mobile Waiting) -->
+      <section id="screen-client-break" class="game-screen">
+        <div class="glass-panel text-center container-sm">
+          <i class="fa-solid fa-comments text-purple pulse-icon" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+          <h2 class="section-title">Mola ve Tartışma</h2>
+          <p class="subtitle">Şu an sesli sohbette herkes birbirini suçlayabilir. Köstebeği bulun!</p>
+          
+          <div class="glass-panel-nested text-center" style="padding: 1.5rem;">
+            <p style="font-size: 1.1rem; color: #cbd5e1; font-weight: 700;">Ekranınıza gelen oylama ekranını bekleyin...</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 6: VOTING (Host View - Shows live voting progress) -->
+      <section id="screen-host-voting" class="game-screen">
+        <div class="glass-panel voting-screen-panel container-lg">
+          <h2 class="section-title text-center voting-main-title"><i class="fa-solid fa-square-poll-vertical text-purple"></i> Tur Sonu Oylama ve Puanlama</h2>
+
+          <!-- Yatay (Landscape) 2 Kolonlu Düzen: Ekrana Sığdırmak İçin -->
+          <div class="voting-layout">
+
+            <!-- SOL KOLON: Step 1 - Oy Dağılımı (Her zaman açık, ilk adım) -->
+            <div class="voting-col voting-col-left">
+              <div class="voting-step glass-panel-nested">
+                <div class="voting-step-header">
+                  <span class="voting-step-num">1</span>
+                  <h3><i class="fa-solid fa-vote-yea"></i> Oy Dağılımı (Köstebek Oylaması)</h3>
+                </div>
+                <p class="subtitle" style="font-size: 0.82rem;">Oyuncular kendi ekranlarından oylarını atıyorlar. Canlı oy durumu:</p>
+
+                <div class="votes-cast-grid" id="host-votes-box" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.7rem;">
+                  <!-- Dynamic player vote statuses -->
+                </div>
+
+                <p id="host-voting-wait-text" style="display:none; margin-top:0.8rem; font-size:0.85rem; color:var(--text-muted); font-weight:700; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:0.6rem 0.9rem;">
+                  <i class="fa-solid fa-hourglass-half"></i> Bekleniyor: <span id="host-voting-wait-count">-</span>
+                </p>
+
+                <!-- Host'un Kendi Oy Kullanma Paneli -->
+                <div id="host-voting-selection-panel" style="margin-top: 1rem; padding-top: 0.9rem; border-top: 1px dashed rgba(255,255,255,0.15);">
+                  <p style="font-size: 0.9rem; font-weight: 700; color: var(--neon);"><i class="fa-solid fa-user-pen"></i> Lobi Sahibi Olarak Oyunuzu Verin:</p>
+                  <div id="host-voting-candidates" class="buttons-grid" style="margin-top: 0.6rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    <!-- Host voting options -->
+                  </div>
+                  <div id="host-voted-badge" class="client-voted-badge text-center" style="display: none; background: rgba(16, 185, 129, 0.1); border-color: var(--neon); color: var(--neon); font-weight: 700; padding: 0.5rem; border-radius: 8px; margin-top: 0.6rem; width: fit-content; margin-left: auto; margin-right: auto;">
+                    <i class="fa-solid fa-check"></i> Oyunuz İletildi!
+                  </div>
+                </div>
+
+                <div class="vote-result-banner text-center" id="host-vote-result-banner" style="margin-top: 1rem; padding: 1rem; border-radius: 12px; background: rgba(0, 0, 0, 0.35); border-left: 4px solid var(--purple); display: none;">
+                  <!-- Auto calculation result banner -->
+                </div>
+
+                <button id="btn-host-confirm-step1" class="btn btn-action" style="margin-top: 1.1rem;">
+                  <i class="fa-solid fa-arrow-right"></i> Oylamayı Onayla, 2. Adıma Geç
+                </button>
+              </div>
+            </div>
+
+            <!-- SAĞ KOLON: Step 2 (En İyi RP) + Puanlar — 1. adım onaylanana kadar kilitli -->
+            <div class="voting-col voting-col-right">
+              <div class="voting-step glass-panel-nested voting-step-locked is-locked" id="host-step2-box">
+                <div class="voting-step-header">
+                  <span class="voting-step-num">2</span>
+                  <h3><i class="fa-solid fa-microphone"></i> En İyi Anlatan (10 Puan)</h3>
+                </div>
+                <p class="subtitle" style="font-size: 0.82rem;">Sistem kelime sayılarına göre en iyi hikaye anlatıcıyı seçti. Sunucu değiştirebilir:</p>
+
+                <div class="system-selection-badge text-center" id="host-system-best-rp-badge" style="margin-bottom: 0.8rem; padding: 0.7rem; border-radius: 10px; background: rgba(16, 185, 129, 0.1); border: 1px solid var(--neon); color: var(--neon); font-weight: 700;">
+                  Sistem Seçimi: Hesaplanıyor...
+                </div>
+                <div class="buttons-grid" id="host-best-rp-selection-override">
+                  <!-- Override buttons -->
+                </div>
+
+                <div class="step-lock-overlay" id="host-step2-lock-overlay">
+                  <i class="fa-solid fa-lock"></i>
+                  <span>Önce 1. adımdaki oylamayı onaylayın</span>
+                </div>
+              </div>
+
+              <!-- Points preview -->
+              <div class="voting-step glass-panel-nested voting-points-step">
+                <h3><i class="fa-solid fa-coins text-gold"></i> Yansıtılacak Puanlar</h3>
+                <div class="points-grid" id="host-round-points-preview">
+                  <!-- Preview values -->
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="flex-row justify-center voting-apply-row">
+            <button id="btn-host-apply-scores" class="btn btn-action btn-large">
+              Puanları Kaydet ve Yeni Tura Geç <i class="fa-solid fa-forward"></i>
+            </button>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 6C: VOTING (Player Mobile Vote Casting View) -->
+      <section id="screen-client-voting" class="game-screen">
+        <div class="glass-panel text-center container-sm">
+          <i class="fa-solid fa-vote-yea text-neon" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+          <h2 class="section-title">Köstebeksin?</h2>
+          <p class="subtitle" style="margin-bottom: 1.5rem;">Köstebek olduğunu düşündüğünüz oyuncuya oyunuzu verin.</p>
+          
+          <div class="buttons-grid" id="client-voting-candidates" style="grid-template-columns: 1fr; gap: 0.8rem;">
+            <!-- Player candidate buttons to tap -->
+          </div>
+
+          <div class="client-voted-badge text-center glass-panel-nested" id="client-voted-badge" style="display: none; background: rgba(16, 185, 129, 0.1); border-color: var(--neon); color: var(--neon); font-weight: 700; margin-top: 1.5rem;">
+            Oyunuz İletildi! Sunucunun sonraki tura geçmesini bekleyin...
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 7: GAME OVER (Host View) -->
+      <section id="screen-host-gameover" class="game-screen">
+        <div class="glass-panel container-md text-center">
+          <h1 class="section-title" style="font-size: 3rem; margin-bottom: 0.5rem; text-shadow: 0 0 20px var(--pink-glow);">
+            <i class="fa-solid fa-trophy text-gold"></i> OYUN BİTTİ
+          </h1>
+          <p class="subtitle" style="margin-bottom: 2rem;">Belirlenen skor limitine ulaşıldı!</p>
+
+          <div class="glass-panel-nested" style="padding: 2rem; margin-bottom: 2rem;">
+            <h2 style="color: var(--pink-light); margin-bottom: 1.5rem;"><i class="fa-solid fa-crown text-gold"></i> ŞAMPİYON: <span id="host-gameover-winner-name">Alp</span></h2>
+            <div id="host-gameover-leaderboard" style="display: flex; flex-direction: column; gap: 0.8rem; max-width: 500px; margin: 0 auto;">
+              <!-- Final leaderboard items -->
+            </div>
+          </div>
+
+          <button id="btn-host-gameover-restart" class="btn btn-action btn-large">
+            <i class="fa-solid fa-arrow-rotate-left"></i> Yeni Oyuna Başla (Lobiye Dön)
+          </button>
+        </div>
+      </section>
+
+      <!-- SCREEN 7C: CLIENT GAME OVER -->
+      <section id="screen-client-gameover" class="game-screen">
+        <div class="glass-panel text-center container-sm">
+          <i class="fa-solid fa-trophy text-gold pulse-icon" style="font-size: 4rem; margin-bottom: 1rem;"></i>
+          <h2 class="section-title">Oyun Bitti</h2>
+          <p class="subtitle">Lobi liderinin yeni oyun kurması bekleniyor...</p>
+
+          <div class="glass-panel-nested" style="padding: 1.5rem; margin-top: 1.5rem;">
+            <h3 style="color: var(--pink-light);">Şampiyon: <span id="client-gameover-winner-name">-</span></h3>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Custom Dialogue Alert Overlay -->
+  <div class="menu-overlay-modal" id="custom-dialog" style="z-index: 105000;">
+    <div class="menu-modal-content glass-panel" style="max-width: 400px; width: 90%; padding: 2rem !important; border-radius: 18px;">
+      <h3 id="custom-dialog-title" style="margin-bottom: 0.8rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-triangle-exclamation text-pink"></i> Uyarı</h3>
+      <p id="custom-dialog-message" style="font-size: 0.95rem; line-height: 1.6; color: #cbd5e1; margin-bottom: 1.5rem; text-align: left;">Mesaj</p>
+      <div id="custom-dialog-actions" style="display: flex; gap: 0.8rem; justify-content: flex-end;">
+        <button id="btn-custom-dialog-ok" class="btn btn-action" style="padding: 0.55rem 1.4rem; font-size: 0.88rem;">Tamam</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Not Defteri (Şüpheli Notları) -->
+  <button id="btn-open-notebook" class="notebook-fab" style="display:none;" title="Not Defteri">
+    <i class="fa-solid fa-note-sticky"></i>
+  </button>
+
+  <div class="menu-overlay-modal" id="modal-notebook" style="z-index: 104000;">
+    <div class="menu-modal-content glass-panel notebook-modal-content" style="max-width: 560px; width: 92%; max-height: 85vh; display:flex; flex-direction:column;">
+      <div class="modal-close-btn" onclick="window.gameEngine && window.gameEngine.saveCurrentNotebookPage(); document.getElementById('modal-notebook').classList.remove('active')">
+        <i class="fa-solid fa-xmark"></i>
+      </div>
+      <h2><i class="fa-solid fa-note-sticky text-pink"></i> Not Defterim</h2>
+      <p class="subtitle" style="margin-bottom:1rem;">Konuşurken oyuncular hakkındaki gözlem ve şüphelerini buraya yaz — her oyuncunun kendi sayfası var. Notların sadece sende görünür, kimseyle paylaşılmaz.</p>
+
+      <div class="notebook-tabs" id="notebook-tabs">
+        <!-- Dinamik oyuncu sekmeleri -->
+      </div>
+
+      <div class="notebook-page" id="notebook-page">
+        <div class="np-page-header">
+          <div class="hl-avatar np-page-avatar" id="notebook-page-avatar">?</div>
+          <span id="notebook-page-name">-</span>
+        </div>
+        <textarea id="notebook-page-textarea" placeholder="Bu oyuncu hakkında gözlemlerin, şüphelerin..."></textarea>
+      </div>
+
+      <div class="notebook-page-nav" id="notebook-page-nav">
+        <button id="btn-notebook-prev" class="hl-bot-btn" style="flex:1;"><i class="fa-solid fa-arrow-left"></i> Önceki</button>
+        <span id="notebook-page-indicator" class="notebook-page-indicator">1 / 1</span>
+        <button id="btn-notebook-next" class="hl-bot-btn" style="flex:1;">Sonraki <i class="fa-solid fa-arrow-right"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="content.js"></script>
+  <script src="profanity-filter.js"></script>
+  <script src="audio.js"></script>
+  <script src="wheel.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
+
